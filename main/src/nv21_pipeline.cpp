@@ -62,22 +62,33 @@ std::vector<Point2f> nv21_green_proposals(const Nv21View &v) {
     // one local peak per 32px cell, then the existing final 64px tile budget.
     const int fine_cols=(v.width+31)/32, fine_rows=(v.height+31)/32;
     std::vector<Peak> shortlist(fine_cols*fine_rows);
-    for(int y=0;y<height;++y) for(int x=0;x<width;++x) {
-        const int value=response[y*width+x];
-        if(!value) continue;
-        // Reject flat interiors and non-maxima before the multi-scale checks.
-        // Keep plateau boundaries so a small uniformly lit LED still proposes.
-        bool maximum=true,has_lower=false;
-        for(int dy=-1;dy<=1 && maximum;++dy) for(int dx=-1;dx<=1;++dx) {
-            const int xx=x+dx,yy=y+dy;
-            if(xx<0 || yy<0 || xx>=width || yy>=height) continue;
-            const int neighbor=response[yy*width+xx];
-            if(neighbor>value){maximum=false;break;}
-            has_lower=has_lower || neighbor<value;
+    for(int y=0;y<height;++y) {
+        const auto row=static_cast<std::size_t>(y)*width;
+        for(int start=0;start<width;start+=8) {
+            const int block_size=std::min(8,width-start);
+            if(block_size==8) {
+                uint64_t block=0;
+                std::memcpy(&block,response.data()+row+start,sizeof(block));
+                if(block==0) continue;
+            }
+            for(int x=start;x<start+block_size;++x) {
+                const int value=response[row+x];
+                if(!value) continue;
+                // Reject flat interiors and non-maxima before the multi-scale checks.
+                // Keep plateau boundaries so a small uniformly lit LED still proposes.
+                bool maximum=true,has_lower=false;
+                for(int dy=-1;dy<=1 && maximum;++dy) for(int dx=-1;dx<=1;++dx) {
+                    const int xx=x+dx,yy=y+dy;
+                    if(xx<0 || yy<0 || xx>=width || yy>=height) continue;
+                    const int neighbor=response[static_cast<std::size_t>(yy)*width+xx];
+                    if(neighbor>value){maximum=false;break;}
+                    has_lower=has_lower || neighbor<value;
+                }
+                if(!maximum || !has_lower) continue;
+                auto &peak=shortlist[(y/16)*fine_cols+x/16];
+                if(value>peak.score) peak={value,x,y};
+            }
         }
-        if(!maximum || !has_lower) continue;
-        auto &peak=shortlist[(y/16)*fine_cols+x/16];
-        if(value>peak.score) peak={value,x,y};
     }
     std::vector<Peak> tiles(cols*rows);
     for(const auto &peak:shortlist) {
