@@ -503,32 +503,18 @@ LampAppearance lamp_appearance(const uint8_t *rgb, int width, int height,
     double luminance_sum = 0, mass = 0, sx = 0, sy = 0, sxx = 0, syy = 0, sxy = 0;
     double boundary_margin = 0;
     int count = 0, colored = 0, boundary_count = 0, peak_margin = 0, peak_luma = 0, peak_green = 0;
-    for (int dy = -outer; dy <= outer; ++dy) {
-        for (int dx = -outer; dx <= outer; ++dx) {
+    for (int dy = -radius; dy <= radius; ++dy) {
+        for (int dx = -radius; dx <= radius; ++dx) {
             const auto *p = rgb + (static_cast<std::size_t>(cy + dy) * width + cx + dx) * 3;
             const int luminance = (77 * p[0] + 150 * p[1] + 29 * p[2]) >> 8;
             const int margin = static_cast<int>(p[1]) - std::max(p[0], p[2]);
-            if (std::abs(dx) == outer || std::abs(dy) == outer) {
-                boundary_margin += std::max(0, margin);
-                ++boundary_count;
-            }
-            if (std::abs(dx) <= radius && std::abs(dy) <= radius) {
-                ++count;
-                luminance_sum += luminance;
-                peak_luma = std::max(peak_luma, luminance);
-                peak_green = std::max(peak_green, static_cast<int>(p[1]));
-                if (margin >= std::max(4.0F, config.lamp_min_green_margin * p[1])) {
-                    ++colored;
-                    peak_margin = std::max(peak_margin, margin);
-                }
-            } else {
-                int sector;
-                if (std::abs(dx) > 2 * std::abs(dy)) sector = dx > 0 ? 0 : 4;
-                else if (std::abs(dy) > 2 * std::abs(dx)) sector = dy > 0 ? 2 : 6;
-                else if (dx > 0) sector = dy > 0 ? 1 : 7;
-                else sector = dy > 0 ? 3 : 5;
-                sector_sum[sector] += luminance;
-                ++sector_count[sector];
+            ++count;
+            luminance_sum += luminance;
+            peak_luma = std::max(peak_luma, luminance);
+            peak_green = std::max(peak_green, static_cast<int>(p[1]));
+            if (margin >= std::max(4.0F, config.lamp_min_green_margin * p[1])) {
+                ++colored;
+                peak_margin = std::max(peak_margin, margin);
             }
         }
     }
@@ -536,6 +522,25 @@ LampAppearance lamp_appearance(const uint8_t *rgb, int width, int height,
     if (colored < 2 || result.color_fraction < config.lamp_min_color_fraction) {
         result.rejection = LampAppearanceRejection::ColorContrast;
         return result;
+    }
+    for (int dy = -outer; dy <= outer; ++dy) {
+        for (int dx = -outer; dx <= outer; ++dx) {
+            if (std::abs(dx) <= radius && std::abs(dy) <= radius) continue;
+            const auto *p = rgb + (static_cast<std::size_t>(cy + dy) * width + cx + dx) * 3;
+            const int luminance = (77 * p[0] + 150 * p[1] + 29 * p[2]) >> 8;
+            const int margin = static_cast<int>(p[1]) - std::max(p[0], p[2]);
+            if (std::abs(dx) == outer || std::abs(dy) == outer) {
+                boundary_margin += std::max(0, margin);
+                ++boundary_count;
+            }
+            int sector;
+            if (std::abs(dx) > 2 * std::abs(dy)) sector = dx > 0 ? 0 : 4;
+            else if (std::abs(dy) > 2 * std::abs(dx)) sector = dy > 0 ? 2 : 6;
+            else if (dx > 0) sector = dy > 0 ? 1 : 7;
+            else sector = dy > 0 ? 3 : 5;
+            sector_sum[sector] += luminance;
+            ++sector_count[sector];
+        }
     }
     // A white reflection on a broad green surface has a bright core but no
     // localized green support. Require its chromatic halo to stand out too.
