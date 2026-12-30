@@ -537,6 +537,7 @@ ApplicationConfig load_application_config(const std::string &path)
         else if (key == "highfps.fast_full_verification_ms") config.highfps.fast_full_verification_ms = parse_float(key, value);
         else if (key == "highfps.fast_center") config.highfps.fast_center = parse_bool(key, value);
         else if (key == "highfps.track_continuity") config.highfps.track_continuity = parse_bool(key, value);
+        else if (key == "highfps.track_roi") config.highfps.track_roi = parse_bool(key, value);
         else if (key == "highfps.track_coast_max_age_ms") config.highfps.track_coast_max_age_ms = parse_int(key, value);
         else if (key == "highfps.green_hz") config.highfps.green_hz = parse_int(key, value);
         else if (key == "highfps.armor_hz") config.highfps.armor_hz = parse_int(key, value);

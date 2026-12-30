@@ -274,7 +274,16 @@ void HighFpsPipeline::finish() {
         <<",\"requested_armor_hz\":"<<0
         <<",\"requested_search_hz\":"<<config_.highfps.search_hz
         <<",\"requested_motion_hz\":"<<config_.highfps.motion_hz<<",\"first_received_us\":"<<first_received_
-        <<",\"last_received_us\":"<<last_received_<<",\"failed\":"<<(failed_?"true":"false")<<"}\n";
+        <<",\"last_received_us\":"<<last_received_<<",\"failed\":"<<(failed_?"true":"false");
+    if(config_.highfps.track_roi) {
+        summary<<",\"track_roi_attempts\":"<<track_roi_attempts_
+               <<",\"track_roi_fallbacks\":"<<track_roi_fallbacks_
+               <<",\"track_roi_periodic\":"<<track_roi_periodic_
+               <<",\"track_roi_disagreements\":"<<track_roi_disagreements_;
+        for(std::size_t reason=1;reason<=5;++reason)
+            summary<<",\"track_roi_fallback_reason_"<<reason<<"\":"<<track_roi_fallback_reasons_[reason];
+    }
+    summary<<"}\n";
     summary.flush(); if(!summary) failed_=true;
     finished_=true;
 }
@@ -310,6 +319,17 @@ void HighFpsPipeline::vision_loop() {
                 motion_frames_.publish(job);
             }
             auto result=engine.process(v,f->metadata,prior.valid?&prior:nullptr);
+            if(config_.highfps.track_roi) {
+                std::lock_guard<std::mutex> lock(stats_mutex_);
+                if(result.track_roi_attempt) ++track_roi_attempts_;
+                if(result.track_roi_fallback!=0) {
+                    ++track_roi_fallbacks_;
+                    if(result.track_roi_fallback>=1 && result.track_roi_fallback<=5)
+                        ++track_roi_fallback_reasons_[static_cast<std::size_t>(result.track_roi_fallback)];
+                }
+                if(result.track_roi_periodic) ++track_roi_periodic_;
+                if(result.track_roi_disagree) ++track_roi_disagreements_;
+            }
             stamp_pixel_measurement_source(result.target,f->metadata.sequence,
                 f->metadata.pts_raw,f->metadata.received_us,
                 input_source_==PipelineInputSource::Vin ? "VIN_SDK_sequence" : "cached_video_sequence",

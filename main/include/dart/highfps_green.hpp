@@ -1,4 +1,5 @@
 #pragma once
+#define DART_TRACK_ROI_AVAILABLE 1
 #include "dart/nv21_pipeline.hpp"
 #include "dart/roi_scheduler.hpp"
 #include "dart/latest_worker.hpp"
@@ -30,6 +31,10 @@ struct HighFpsGreenFrame {
     bool search_ran = false;
     bool model_submitted = false;
     bool model_crop_reused = false;
+    bool track_roi_attempt = false;
+    bool track_roi_periodic = false;
+    bool track_roi_disagree = false;
+    int track_roi_fallback = 0;
     float search_ms = 0, convert_ms = 0, detection_ms = 0;
     uint64_t generation = 0;
     std::vector<NativeModelEvent> model_results;
@@ -75,6 +80,8 @@ private:
     std::optional<NativeModelEvent> confirmation_;
     uint64_t generation_ = 1, last_submitted_ = 0, last_applied_ = 0, last_frame_ = 0;
     uint64_t submissions_ = 0, completions_ = 0, rejected_results_ = 0;
+    uint64_t track_roi_since_check_ = 0, track_roi_last_us_ = 0;
+    bool track_roi_suspended_ = false;
     bool force_search_ = true;
     NativeModelEvent infer(ModelJob job);
     void accept(NativeModelEvent event, uint64_t now, HighFpsGreenFrame &frame);

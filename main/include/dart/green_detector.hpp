@@ -450,6 +450,7 @@ struct HighFpsScheduleConfig {
     bool fast_center = false; // Isolated confirmed-identity measurement experiment.
     double fast_full_verification_ms = 33.334; // Rounded once to integer microseconds.
     bool track_continuity = false;
+    bool track_roi = false;
     int track_coast_max_age_ms = 60;
     int green_hz = 90;
     int armor_hz = 0; // Deprecated, accepted from old files but never scheduled.

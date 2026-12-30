@@ -82,6 +82,9 @@ private:
     uint64_t first_received_=0, last_received_=0;
     uint64_t vision_count_=0, green_count_=0, output_count_=0;
     uint64_t model_submissions_=0, model_completions_=0, model_rejected_=0;
+    uint64_t track_roi_attempts_=0, track_roi_fallbacks_=0;
+    uint64_t track_roi_periodic_=0, track_roi_disagreements_=0;
+    std::array<uint64_t, 6> track_roi_fallback_reasons_{};
     std::atomic<uint64_t> scheduled_skipped_{0};
     bool finished_=false;
     void vision_loop();
