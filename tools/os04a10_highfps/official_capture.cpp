@@ -457,6 +457,7 @@ int main(int argc, char **argv) {
         }
 #ifdef DART_BUSINESS_CAPTURE
         business.finish(); // join readers and release every pending frame BEFORE VI teardown
+        lease_stats->clear_mappings();
         std::ofstream("leases.json") << "{\"acquired\":"<<lease_stats->acquired
             <<",\"released\":"<<lease_stats->released<<",\"release_errors\":"<<lease_stats->release_errors
             <<",\"map_errors\":"<<lease_stats->map_errors<<"}\n";
